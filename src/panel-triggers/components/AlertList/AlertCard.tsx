@@ -221,11 +221,6 @@ export default class AlertCard extends PureComponent<AlertCardProps> {
               <span>{startTime || 'last change unknown'}</span>
               <div className="trigger-info-block zbx-status-icons">
                 {this.getLinkIconElement(problem)}
-                {problem.url && (
-                  <a href={problem.url} target="_blank" rel="noreferrer">
-                    <i className="fa fa-external-link"></i>
-                  </a>
-                )}
                 {problem.state === '1' && (
                   <Tooltip placement="bottom" content={problem.error}>
                     <span>

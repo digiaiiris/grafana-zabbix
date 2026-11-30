@@ -5,7 +5,7 @@ $iiris-table-horizontal-padding: 10px;
 
 .iiris-event-table {
   height: 100%;
-  overflow-y: scroll;
+  overflow-y: auto;
   .table {
     width: 100%;
     tr {

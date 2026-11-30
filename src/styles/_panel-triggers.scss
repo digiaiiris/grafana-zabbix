@@ -345,6 +345,12 @@
 .triggers-panel-container {
   .triggers-panel-filters {
     display: flex;
+    // Grafana 11 global form styles set native selects to `height: 4px` (grid units emitted as px)
+    select,
+    input[type='text'] {
+      height: 32px;
+      line-height: normal;
+    }
     .checkbox-filter {
       display: flex;
       align-items: center;
