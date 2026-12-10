@@ -944,6 +944,34 @@ export function replaceTemplateVars(
   return replacedTarget;
 }
 
+export const MATCH_ALL_KEYWORD = '<MATCH_ALL>';
+const MATCH_ALL_FILTER_FIELDS = ['host', 'application', 'itemTag', 'item', 'trigger'] as const;
+type MatchAllFilterField = (typeof MATCH_ALL_FILTER_FIELDS)[number] | 'group';
+
+// replaceTemplateVars() turns a variable value into an anchored regex, so both forms are accepted
+function isMatchAllFilter(filter?: string): boolean {
+  return filter === MATCH_ALL_KEYWORD || filter === `/^${MATCH_ALL_KEYWORD}$/`;
+}
+
+/**
+ * Iiris: replace the '<MATCH_ALL>' keyword with '/.*\/' in already interpolated filters. The keyword is
+ * not supported in the group filter, and it only applies when the group filter resolves to a value:
+ * an empty group matches no group, which would make Zabbix return the hosts of every group.
+ */
+export function applyMatchAllKeyword<T extends Partial<Record<MatchAllFilterField, { filter?: string }>>>(query: T): T {
+  const groupFilter = query.group?.filter?.trim();
+  if (!groupFilter || groupFilter === '/^$/' || isMatchAllFilter(groupFilter)) {
+    return query;
+  }
+  const result = { ...query };
+  for (const field of MATCH_ALL_FILTER_FIELDS) {
+    if (isMatchAllFilter(result[field]?.filter)) {
+      result[field] = { ...result[field], filter: '/.*/' } as T[typeof field];
+    }
+  }
+  return result;
+}
+
 /**
  * Interpolate `target` with a plain (non-regex) replace, returning one string per selected value
  * when it references a multi-value variable: `$cls` with `Database` and `web` selected gives

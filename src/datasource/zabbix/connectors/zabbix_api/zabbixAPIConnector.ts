@@ -56,7 +56,8 @@ export class ZabbixAPIConnector {
     this.getTrend = this.getTrend_ZBXNEXT1193;
     //getTrend = getTrend_30;
 
-    this.initVersion();
+    // Prefetch only; failures are retried and surfaced by the first real request
+    this.initVersion().catch(() => {});
   }
 
   //////////////////////////
@@ -146,17 +147,24 @@ export class ZabbixAPIConnector {
 
     if (!this.getVersionPromise) {
       this.getVersionPromise = Promise.resolve(
-        this.getVersion().then((version) => {
-          if (version) {
-            console.log(`Zabbix version detected: ${version}`);
-          } else {
-            console.log(`Failed to detect Zabbix version, use default ${DEFAULT_ZABBIX_VERSION}`);
-          }
+        this.getVersion().then(
+          (version) => {
+            if (version) {
+              console.log(`Zabbix version detected: ${version}`);
+            } else {
+              console.log(`Failed to detect Zabbix version, use default ${DEFAULT_ZABBIX_VERSION}`);
+            }
 
-          this.version = version || DEFAULT_ZABBIX_VERSION;
-          this.getVersionPromise = null;
-          return version;
-        })
+            this.version = version || DEFAULT_ZABBIX_VERSION;
+            this.getVersionPromise = null;
+            return version;
+          },
+          (error) => {
+            // Reset so the next request retries instead of reusing the rejected promise
+            this.getVersionPromise = null;
+            throw error;
+          }
+        )
       );
     }
     return this.getVersionPromise;
@@ -410,6 +418,18 @@ export class ZabbixAPIConnector {
     };
 
     return this.request('usermacro.get', params);
+  }
+
+  getHostParentTemplates(
+    hostids: string[]
+  ): Promise<Array<{ hostid: string; parentTemplates?: Array<{ templateid: string }> }>> {
+    const params = {
+      hostids,
+      output: ['hostid'],
+      selectParentTemplates: ['templateid'],
+    };
+
+    return this.request('host.get', params);
   }
 
   getLastValue(itemid) {
@@ -1165,6 +1185,29 @@ export class ZabbixAPIConnector {
     };
 
     return this.request('user.get', params);
+  }
+
+  getMaintenances(hostids: string[], groupids?: string[]) {
+    const params: any = {
+      hostids,
+      output: ['active_since', 'active_till', 'name', 'maintenanceid'],
+      selectGroups: ['groupid', 'name'],
+      selectHosts: ['hostid', 'name'],
+      selectTimeperiods: [
+        'start_time',
+        'period',
+        'timeperiod_type',
+        'start_date',
+        'every',
+        'dayofweek',
+        'month',
+        'day',
+      ],
+    };
+    if (groupids) {
+      params.groupids = groupids;
+    }
+    return this.request('maintenance.get', params);
   }
 }
 

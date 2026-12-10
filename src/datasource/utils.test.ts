@@ -1,4 +1,5 @@
 import {
+  applyMatchAllKeyword,
   buildProblemNameSearchParams,
   extractRegexLiteral,
   extractRegexLiterals,
@@ -343,5 +344,51 @@ describe('problemTagsToQueryParam', () => {
     expect(problemTagsToQueryParam([{ tag: 'app:component', value: 'db', operator: '0' as any }])).toEqual([
       { tag: 'app:component', value: 'db', operator: 0 },
     ]);
+  });
+});
+
+describe('applyMatchAllKeyword', () => {
+  const filters = (group: string, value: string) => ({
+    group: { filter: group },
+    host: { filter: value },
+    application: { filter: value },
+    itemTag: { filter: value },
+    item: { filter: value },
+    trigger: { filter: value },
+  });
+
+  it.each([
+    ['a variable value', '/^<MATCH_ALL>$/'],
+    ['a typed value', '<MATCH_ALL>'],
+  ])('matches everything in host, application, item tag, item and trigger for %s', (_case, value) => {
+    expect(applyMatchAllKeyword(filters('Linux servers', value))).toEqual({
+      group: { filter: 'Linux servers' },
+      host: { filter: '/.*/' },
+      application: { filter: '/.*/' },
+      itemTag: { filter: '/.*/' },
+      item: { filter: '/.*/' },
+      trigger: { filter: '/.*/' },
+    });
+  });
+
+  it.each([
+    ['empty', ''],
+    ['an empty variable', '/^$/'],
+    ['the keyword', '<MATCH_ALL>'],
+    ['the keyword from a variable', '/^<MATCH_ALL>$/'],
+  ])('keeps the keyword unmatched when the group filter is %s', (_case, group) => {
+    const query = filters(group, '/^<MATCH_ALL>$/');
+    expect(applyMatchAllKeyword(query)).toEqual(query);
+  });
+
+  it('keeps an empty variable matching nothing', () => {
+    expect(applyMatchAllKeyword({ group: { filter: 'Linux servers' }, host: { filter: '/^$/' } }).host).toEqual({
+      filter: '/^$/',
+    });
+  });
+
+  it('keeps other filter properties', () => {
+    const query = { group: { filter: 'Linux servers' }, item: { filter: '<MATCH_ALL>', name: 'cpu' } };
+    expect(applyMatchAllKeyword(query).item).toEqual({ filter: '/.*/', name: 'cpu' });
   });
 });

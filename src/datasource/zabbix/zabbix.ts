@@ -40,6 +40,7 @@ interface AppsResponse extends Array<any> {
 }
 
 const REQUESTS_TO_PROXYFY = [
+  'getHostParentTemplates',
   'getHistory',
   'getTrend',
   'getGroups',
@@ -73,6 +74,7 @@ const REQUESTS_TO_PROXYFY = [
 ];
 
 const REQUESTS_TO_CACHE = [
+  'getHostParentTemplates',
   'getGroups',
   'getHosts',
   'getApps',
@@ -771,8 +773,47 @@ export class Zabbix implements ZabbixConnector {
       })
       .then(([problems, triggers]) => joinTriggersWithProblems(problems, triggers))
       .then((problems) => (options?.fetchHistoricalItemValue ? this.enrichProblemsWithItemHistory(problems) : problems))
-      .then((triggers) => this.filterTriggersByProxy(triggers, proxyFilter));
-    // .then(triggers => this.expandUserMacro.bind(this)(triggers, true));
+      .then((triggers) => this.filterTriggersByProxy(triggers, proxyFilter))
+      .then((problems) => this.expandTriggerUrlMacros(problems));
+  }
+
+  /**
+   * Iiris: Zabbix doesn't expand user macros in trigger URLs. Resolve them in the same order as Zabbix:
+   * host macro, then a macro from a template linked to the host, then a global macro.
+   */
+  async expandTriggerUrlMacros(problems: ProblemDTO[]): Promise<ProblemDTO[]> {
+    const withMacros = problems.filter((p) => p.url && hasUserMacro(p.url));
+    if (!withMacros.length) {
+      return problems;
+    }
+    const getHostids = (p: ProblemDTO): string[] => (p.hosts || []).map((h: ZBXHost) => h.hostid).filter(Boolean);
+
+    try {
+      const hostids = _.uniq(withMacros.flatMap(getHostids));
+      const hosts = hostids.length ? await this.zabbixAPI.getHostParentTemplates(hostids) : [];
+      const templateidsByHost = new Map(
+        (hosts || []).map((h) => [h.hostid, (h.parentTemplates || []).map((t) => t.templateid)])
+      );
+      const templateids = _.uniq([...templateidsByHost.values()].flat());
+      const [macros, globalMacros] = await Promise.all([
+        hostids.length ? this.zabbixAPI.getMacros([...hostids, ...templateids]) : Promise.resolve([]),
+        this.zabbixAPI.getGlobalMacros(),
+      ]);
+
+      return problems.map((p) => {
+        if (!p.url || !hasUserMacro(p.url)) {
+          return p;
+        }
+        const problemHostids = getHostids(p);
+        const problemTemplateids = _.uniq(problemHostids.flatMap((id) => templateidsByHost.get(id) || []));
+        // Unresolved macros are left as they are, so the second pass sees only what the hosts didn't define
+        const url = expandUserMacros(p.url, macros || [], [], problemHostids);
+        return { ...p, url: expandUserMacros(url, macros || [], globalMacros || [], problemTemplateids) };
+      });
+    } catch (error) {
+      console.warn('Failed to expand user macros in trigger URLs', error);
+      return problems;
+    }
   }
 
   getProblemsHistory(groupFilter, hostFilter, appFilter, proxyFilter?, options?): Promise<ProblemDTO[]> {
@@ -813,8 +854,8 @@ export class Zabbix implements ZabbixConnector {
       })
       .then(([problems, triggers]) => joinTriggersWithEvents(problems, triggers, { valueFromEvent }))
       .then((problems) => (options?.fetchHistoricalItemValue ? this.enrichProblemsWithItemHistory(problems) : problems))
-      .then((triggers) => this.filterTriggersByProxy(triggers, proxyFilter));
-    // .then(triggers => this.expandUserMacro.bind(this)(triggers, true));
+      .then((triggers) => this.filterTriggersByProxy(triggers, proxyFilter))
+      .then((problems) => this.expandTriggerUrlMacros(problems));
   }
 
   getCProblems(groupFilter?, hostFilter?, appFilter?, proxyFilter?, triggerFilter?, options?): Promise<ProblemDTO[]> {

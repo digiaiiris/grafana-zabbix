@@ -1,0 +1,33 @@
+# syntax=docker/dockerfile:1
+# Dockerfile for building grafana-zabbix artifacts
+
+# Backend (golang) build. Keep the Go version in sync with go.mod.
+FROM golang:1.27.3 AS go-builder
+
+COPY / /build
+
+WORKDIR /build
+
+RUN go install github.com/magefile/mage@v1.17.2
+RUN mage -v build:linux
+
+# Frontend (node) build and packaging. Keep the Node version in sync with .nvmrc.
+FROM node:24.22.2-alpine AS js-builder
+
+ARG GRAFANA_ROOT_URLS
+
+COPY / /build
+
+WORKDIR /build
+
+RUN npm ci --no-audit --no-fund && \
+    npm run build
+
+COPY --from=go-builder /build/dist/ /build/dist
+
+# Token is mounted as a BuildKit secret so it is not persisted in image layers/history
+RUN --mount=type=secret,id=grafana_token,env=GRAFANA_ACCESS_POLICY_TOKEN,required=true \
+    npm run sign -- --rootUrls "$GRAFANA_ROOT_URLS"
+
+RUN cd dist && \
+    tar czvf ../iiris-zabbix-plugin.tar.gz *
