@@ -3,6 +3,8 @@ import { dateMath } from '@grafana/data';
 import { DataQuery } from '@grafana/schema';
 import * as utils from '../datasource/utils';
 import { ProblemDTO } from 'datasource/types';
+import { PanelTexts } from './localization';
+import { TriggerSeverity } from './types';
 
 export function isNewProblem(problem: ProblemDTO, highlightNewerThan: string): boolean {
   try {
@@ -55,4 +57,49 @@ export function getAckModalActionProps(problem: ProblemDTO) {
     canSuppress: !!capabilities.suppress && !manuallySuppressed,
     canUnsuppress: !!capabilities.suppress && manuallySuppressed,
   };
+}
+
+export const isInMaintenance = (problem: ProblemDTO) => !!problem.hosts?.some((h) => h.maintenance_status === '1');
+export const isTestAlert = (problem: ProblemDTO) => !!problem.tags?.some((t) => t.tag === 'test');
+
+/** Iiris: severity names in the selected language, indexed by Zabbix priority. */
+export function getSeverityOptions(texts: PanelTexts) {
+  return [
+    { value: 0, label: texts.unknown },
+    { value: 1, label: texts.info },
+    { value: 2, label: texts.minor },
+    { value: 3, label: texts.average },
+    { value: 4, label: texts.major },
+    { value: 5, label: texts.critical },
+  ];
+}
+
+/** Iiris: replace severity names with the selected language, keeping colors and visibility. */
+export function localizeSeverityNames(triggerSeverity: TriggerSeverity[], texts?: PanelTexts): TriggerSeverity[] {
+  if (!texts) {
+    return triggerSeverity;
+  }
+  const labels = getSeverityOptions(texts);
+  return triggerSeverity.map((s) => {
+    const label = labels.find((l) => l.value === s.priority)?.label;
+    return label ? { ...s, severity: label } : s;
+  });
+}
+
+const HOST_MACRO_FIELDS = ['url', 'name', 'description', 'comments'] as const;
+
+// Zabbix leaves {HOST.HOST} and {HOST.NAME} unexpanded in some trigger fields, so expand them from the first host.
+export function expandHostMacros(problem: ProblemDTO): ProblemDTO {
+  const host = problem.hosts?.[0];
+  if (!host) {
+    return problem;
+  }
+  const expanded = { ...problem };
+  for (const field of HOST_MACRO_FIELDS) {
+    const value = expanded[field];
+    if (value) {
+      expanded[field] = value.replace(/\{HOST\.HOST\}/g, () => host.host).replace(/\{HOST\.NAME\}/g, () => host.name);
+    }
+  }
+  return expanded;
 }

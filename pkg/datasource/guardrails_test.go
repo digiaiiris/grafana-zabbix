@@ -281,6 +281,7 @@ func TestValidateAPIMethod(t *testing.T) {
 		"item.get",
 		"event.acknowledge",
 		"script.execute",
+		"maintenance.get",
 	}
 	for _, method := range allowedMethods {
 		t.Run("allowed_"+method, func(t *testing.T) {

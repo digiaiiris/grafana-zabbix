@@ -1,0 +1,7 @@
+.git
+node_modules
+dist
+coverage
+.eslintcache
+iiris-zabbix-plugin.tar.gz
+alexanderzobnin-zabbix-app.zip

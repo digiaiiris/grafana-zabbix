@@ -1,5 +1,63 @@
 # Zabbix plugin for Grafana
 
+## Digia Iiris version
+
+This is the Digia Iiris version of the grafana-zabbix plugin, based on upstream v6.12.0. It renames
+the plugins so they can be installed next to the upstream plugin:
+
+| Plugin         | Iiris ID                      | Upstream ID                             |
+| -------------- | ----------------------------- | --------------------------------------- |
+| App            | `iiris-zabbix-triggers-panel` | `alexanderzobnin-zabbix-app`            |
+| Data source    | `iiris-zabbix-datasource`     | `alexanderzobnin-zabbix-datasource`     |
+| Problems panel | `iiris-zabbix-problems-panel` | `alexanderzobnin-zabbix-triggers-panel` |
+
+Iiris specific changes:
+
+- Problems panel list layout: search, sorting, priority, category, maintenance and test alert
+  filters, a problem details modal, a maintenance icon and Iiris defaults for new panels.
+- Finnish and English texts based on the `iiris_language` local storage setting (`fi` by default).
+- `<MATCH_ALL>` keyword in host, application, item tag, item and problem filters matches everything.
+  It is not supported in the group filter and only applies when the group filter resolves to a
+  value. An empty variable still matches nothing.
+- User macros in trigger URLs are resolved from the host, its linked templates and global macros.
+- `getMaintenances()` for the Iiris Grafana app panels (`maintenance.get` is allowed in the backend).
+
+### Building a release
+
+Run the release build from the repository root:
+
+```bash
+./iiris-build --release
+```
+
+The script needs `docker` and an authenticated `gcloud` (`gcloud auth login --update-adc`). It
+reads the plugin signing token and allowed root URLs from the GCP secrets
+`ci-grafana-access-policy-token` and `ci-grafana-plugin-rooturls` in project `digia-iiris-dev`,
+then builds, signs and packages the plugin inside Docker (`Dockerfile.iiris-build`, linux/amd64
+backend only).
+
+The result is `iiris-zabbix-plugin.tar.gz`. Upload it to the GitHub release; the consuming
+repository downloads the archive by this exact name. Use `--tar <file>` instead of `--release` to
+write the archive under another name for testing, or run the script without options to only build
+the image.
+
+### Local development
+
+Requirements: Node.js from `.nvmrc` (select it with `nvm use`), npm, Go matching `go.mod` and
+[mage](https://magefile.org). `make install` does not install mage, so install it once:
+
+```bash
+go install github.com/magefile/mage@v1.17.2
+```
+
+Then use the Makefile targets, for example `make install`, `make build` and `make test`. `make build`
+builds the frontend and the backend for the current platform into `dist/`, which is enough for a
+local Grafana where `dist/` is linked under `data/plugins`. `make dist` also works, but builds the
+backend for every platform. Restart Grafana after rebuilding the backend or changing a
+`plugin.json` file.
+
+---
+
 [![Version](https://badge.fury.io/gh/grafana%2Fgrafana-zabbix.svg)](https://github.com/grafana/grafana-zabbix/releases)
 [![Change Log](https://img.shields.io/badge/change-log-blue.svg?style=flat)](https://github.com/grafana/grafana-zabbix/blob/main/CHANGELOG.md)
 [![Docs](https://img.shields.io/badge/docs-latest-red.svg?style=flat)](https://grafana.com/docs/plugins/alexanderzobnin-zabbix-app/latest/)
