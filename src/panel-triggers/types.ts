@@ -45,6 +45,10 @@ export interface ProblemsPanelOptions {
   okEventColor: TriggerColor;
   ackEventColor: TriggerColor;
   markAckEvents?: boolean;
+  // Iiris list layout filters
+  hideAlertFilters?: boolean;
+  hideAlertsInMaintenanceByDefault?: boolean;
+  hideAlertsWithTestTagByDefault?: boolean;
   // Custom tag names to display as column
   customTagColumns?: string;
   // datalink
@@ -59,7 +63,7 @@ export interface ProblemsPanelOptions {
 }
 
 export const DEFAULT_SEVERITY: TriggerSeverity[] = [
-  { priority: 0, severity: 'Not classified', color: 'rgb(108, 108, 108)', show: true },
+  { priority: 0, severity: 'Not classified', color: 'rgb(108, 108, 108)', show: false },
   { priority: 1, severity: 'Information', color: 'rgb(120, 158, 183)', show: true },
   { priority: 2, severity: 'Warning', color: 'rgb(175, 180, 36)', show: true },
   { priority: 3, severity: 'Average', color: 'rgb(255, 137, 30)', show: true },
@@ -71,33 +75,33 @@ export const getDefaultSeverity = () => DEFAULT_SEVERITY;
 
 export const defaultPanelOptions: Partial<ProblemsPanelOptions> = {
   schemaVersion: CURRENT_SCHEMA_VERSION,
-  // Fields
-  hostField: true,
+  // Fields (Iiris defaults differ from upstream for hostField, showTags, statusField, ageField and descriptionAtNewLine)
+  hostField: false,
   hostTechNameField: false,
   hostIpField: false,
   hostProxy: false,
   hostGroups: false,
-  showTags: true,
-  statusField: true,
+  showTags: false,
+  statusField: false,
   statusIcon: false,
   severityField: true,
   ackField: true,
-  ageField: false,
+  ageField: true,
   opdataField: false,
   descriptionField: true,
-  descriptionAtNewLine: false,
+  descriptionAtNewLine: true,
   showDatasourceName: false,
-  // Options
-  sortProblems: 'lastchange',
+  // Options (Iiris default: sort by priority)
+  sortProblems: 'priority',
   limit: undefined,
-  // View options
-  layout: 'table',
+  // View options (Iiris defaults: list layout, 5 problems per page, highlighting on)
+  layout: 'list',
   fontSize: '100%',
-  pageSize: 10,
+  pageSize: 5,
   showSearchFilter: false,
   problemTimeline: true,
-  highlightBackground: false,
-  highlightNewEvents: false,
+  highlightBackground: true,
+  highlightNewEvents: true,
   highlightNewerThan: '1h',
   customLastChangeFormat: false,
   lastChangeFormat: '',
@@ -108,6 +112,10 @@ export const defaultPanelOptions: Partial<ProblemsPanelOptions> = {
   okEventColor: 'rgb(56, 189, 113)',
   ackEventColor: 'rgb(56, 219, 156)',
   markAckEvents: false,
+  // Iiris list layout filters
+  hideAlertFilters: false,
+  hideAlertsInMaintenanceByDefault: false,
+  hideAlertsWithTestTagByDefault: false,
   // Sound alerts
   soundAlerts: false,
   soundMinSeverity: 4,

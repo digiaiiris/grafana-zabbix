@@ -1066,7 +1066,7 @@ export class ZabbixDatasource extends DataSourceWithBackend<ZabbixMetricsQuery, 
     return queries.map((query) => {
       // backwardsCompatibility
       const isOldVersion: boolean = (query as any).itservice && !query.itServiceFilter;
-      return {
+      return utils.applyMatchAllKeyword({
         ...query,
         // Host tag filters constrain both the editor's host suggestions and actual query execution.
         // When nothing can match, the raw filters are kept: their literal `$var` value matches no real
@@ -1121,7 +1121,7 @@ export class ZabbixDatasource extends DataSourceWithBackend<ZabbixMetricsQuery, 
           ...query.item,
           filter: utils.replaceTemplateVars(this.templateSrv, query.item?.filter, scopedVars),
         },
-      };
+      });
     });
   }
 }

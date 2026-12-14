@@ -117,6 +117,7 @@ var AllowedAPIMethods = map[string]bool{
 	"host.get":          true,
 	"hostgroup.get":     true,
 	"item.get":          true,
+	"maintenance.get":   true,
 	"problem.get":       true,
 	"proxy.get":         true,
 	"script.execute":    true,

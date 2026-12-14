@@ -11,6 +11,7 @@ import {
   ZBX_ACK_ACTION_UNACK,
   ZBX_ACK_ACTION_UNSUPPRESS,
 } from '../../datasource/constants';
+import { texts } from '../localization';
 
 describe('AckModal', () => {
   const mockOnSubmit = jest.fn<Promise<any>, [AckProblemData]>();
@@ -33,6 +34,26 @@ describe('AckModal', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockOnSubmit.mockResolvedValue({});
+  });
+
+  describe('Iiris texts', () => {
+    it('uses the given localized labels for the title, actions, severities and buttons', () => {
+      renderModal({ texts: texts.fi, canUnack: true, canSuppress: true, canClose: true });
+
+      expect(screen.getByText('Kommentoi')).toBeInTheDocument();
+      expect(screen.getByPlaceholderText('Viesti')).toBeInTheDocument();
+      for (const label of ['Merkitse käsitellyksi', 'Peru käsitellyksi merkitseminen', 'Vaimenna', 'Sulje häiriö']) {
+        expect(screen.getByRole('checkbox', { name: label })).toBeInTheDocument();
+      }
+      expect(screen.getByRole('button', { name: 'Peruuta' })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Päivitä' }));
+      expect(screen.getByText('Kirjoita viesti tai valitse toiminto')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Muuta prioriteettia' }));
+      expect(screen.getByLabelText('Kriittinen')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Vaimenna' }));
+      expect(screen.getByLabelText('Määräajaksi')).toBeInTheDocument();
+    });
   });
 
   describe('rendering of actions', () => {

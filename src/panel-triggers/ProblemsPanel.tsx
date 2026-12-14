@@ -20,6 +20,8 @@ import { ProblemList } from './components/Problems/Problems';
 import { AckProblemData } from './components/AckModal';
 import AlertList from './components/AlertList/AlertList';
 import { useSoundAlerts } from './hooks/useSoundAlerts';
+import { getPanelTexts } from './localization';
+import { expandHostMacros, localizeSeverityNames } from './utils';
 
 const PROBLEM_EVENTS_LIMIT = 100;
 const NO_SEVERITY_OVERRIDES: CollectedSeverityOverrides = { overrides: [], datasourceNames: [] };
@@ -55,6 +57,16 @@ export const ProblemsPanel = (props: ProblemsPanelProps) => {
     () => (triggerSeverity === options.triggerSeverity ? options : { ...options, triggerSeverity }),
     [options, triggerSeverity]
   );
+  // Iiris: show severity names in the selected language. This runs last, so it also replaces names set in
+  // global severity overrides; their colors still apply.
+  const panelTexts = useMemo(() => getPanelTexts(), []);
+  const displayOptions = useMemo<ProblemsPanelOptions>(
+    () => ({
+      ...effectiveOptions,
+      triggerSeverity: localizeSeverityNames(effectiveOptions.triggerSeverity, panelTexts),
+    }),
+    [effectiveOptions, panelTexts]
+  );
 
   // Share the applied overrides with the panel options editor so it can flag them.
   const onInstanceStateChange = panelContext?.onInstanceStateChange;
@@ -86,7 +98,7 @@ export const ProblemsPanel = (props: ProblemsPanelProps) => {
 
     let triggers = _.cloneDeep(problems);
 
-    triggers = triggers.map((t) => formatTrigger(t));
+    triggers = triggers.map((t) => formatTrigger(expandHostMacros(t)));
     triggers = filterProblems(triggers);
     triggers = sortTriggers(triggers);
 
@@ -315,11 +327,12 @@ export const ProblemsPanel = (props: ProblemsPanelProps) => {
     return (
       <AlertList
         problems={problems}
-        panelOptions={effectiveOptions}
+        panelOptions={displayOptions}
         pageSize={options.pageSize}
         fontSize={fontSizeProp}
         onProblemAck={onProblemAck}
         onTagClick={onTagClick}
+        texts={panelTexts}
       />
     );
   };
@@ -331,7 +344,7 @@ export const ProblemsPanel = (props: ProblemsPanelProps) => {
     return (
       <ProblemList
         problems={problems}
-        panelOptions={effectiveOptions}
+        panelOptions={displayOptions}
         pageSize={options.pageSize}
         fontSize={fontSizeProp}
         timeRange={timeRange}

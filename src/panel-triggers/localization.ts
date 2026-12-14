@@ -1,0 +1,108 @@
+export type PanelLanguage = 'fi' | 'en';
+
+const fi = {
+  critical: 'Kriittinen',
+  major: 'Vakava',
+  average: 'Keskitaso',
+  minor: 'Matala',
+  info: 'Informatiivinen',
+  unknown: 'Tuntematon',
+  noActiveAlerts: 'Ei aktiivisia häiriöitä',
+  acknowledgeProblem: 'Kommentoi',
+  time: 'Aika',
+  user: 'Käyttäjä',
+  comments: 'Kommentit',
+  message: 'Viesti',
+  update: 'Päivitä',
+  cancel: 'Peruuta',
+  changeSeverity: 'Muuta prioriteettia',
+  acknowledge: 'Merkitse käsitellyksi',
+  unacknowledge: 'Peru käsitellyksi merkitseminen',
+  suppress: 'Vaimenna',
+  unsuppress: 'Peru vaimennus',
+  suppressIndefinitely: 'Toistaiseksi',
+  suppressForDuration: 'Määräajaksi',
+  suppressUntilDate: 'Päivämäärään asti',
+  enterMessageOrAction: 'Kirjoita viesti tai valitse toiminto',
+  closeProblem: 'Sulje häiriö',
+  lastedFor: 'kestänyt',
+  information: 'Tietoja',
+  title: 'Otsikko',
+  description: 'Kuvaus',
+  priority: 'Prioriteetti',
+  eventId: 'Häiriön ID',
+  startTime: 'Alkamisaika',
+  endTime: 'Päättymisaika',
+  duration: 'Kesto',
+  acknowledgements: 'Kommentit',
+  dashboard: 'Tilannekuvanäkymä',
+  urlInfo: 'Siirry määriteltyyn tilannekuvaan',
+  search: 'Haku',
+  selectCategory: 'Valitse kategoria',
+  selectPriority: 'Valitse prioriteetti',
+  testIncident: 'Testihäiriö',
+  hideAlertsInMaintenance: 'Piilota huollon aikaiset häiriöt',
+  hideAlertsWithTestTag: 'Piilota testihäiriöt',
+  sortBy: 'Lajitteluperuste',
+  pieces: 'kpl',
+};
+
+export type PanelTexts = typeof fi;
+
+const en: PanelTexts = {
+  critical: 'Critical',
+  major: 'Major',
+  average: 'Average',
+  minor: 'Minor',
+  info: 'Informative',
+  unknown: 'Unknown',
+  noActiveAlerts: 'No active alerts',
+  acknowledgeProblem: 'Acknowledge Problem',
+  time: 'Time',
+  user: 'User',
+  comments: 'Comments',
+  message: 'Message',
+  update: 'Update',
+  cancel: 'Cancel',
+  changeSeverity: 'Change severity',
+  acknowledge: 'Acknowledge',
+  unacknowledge: 'Unacknowledge',
+  suppress: 'Suppress',
+  unsuppress: 'Unsuppress',
+  suppressIndefinitely: 'Indefinitely',
+  suppressForDuration: 'For duration',
+  suppressUntilDate: 'Until date',
+  enterMessageOrAction: 'Enter message text or select an action',
+  closeProblem: 'Close problem',
+  lastedFor: 'lasted for',
+  information: 'Information',
+  title: 'Title',
+  description: 'Description',
+  priority: 'Priority',
+  eventId: 'Event ID',
+  startTime: 'Start time',
+  endTime: 'End time',
+  duration: 'Duration',
+  acknowledgements: 'Acknowledgements',
+  dashboard: 'Dashboard',
+  urlInfo: 'Open defined dashboard',
+  search: 'Search',
+  selectCategory: 'Select category',
+  selectPriority: 'Select priority',
+  testIncident: 'Test Incident',
+  hideAlertsInMaintenance: 'Hide alerts triggered during maintenance',
+  hideAlertsWithTestTag: 'Hide test alerts',
+  sortBy: 'Sort by',
+  pieces: 'pcs',
+};
+
+export const texts: Record<PanelLanguage, PanelTexts> = { fi, en };
+
+/** Language selected in Iiris (`iiris_language` in local storage). Anything else than 'en' falls back to 'fi'. */
+export function getPanelLanguage(): PanelLanguage {
+  return localStorage.getItem('iiris_language') === 'en' ? 'en' : 'fi';
+}
+
+export function getPanelTexts(): PanelTexts {
+  return texts[getPanelLanguage()];
+}

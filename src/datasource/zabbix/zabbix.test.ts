@@ -434,6 +434,60 @@ describe('Zabbix', () => {
     });
   });
 
+  describe('expandTriggerUrlMacros', () => {
+    beforeEach(() => {
+      zabbix = new Zabbix(ctx);
+    });
+
+    it('resolves host macros before template macros and template macros before global macros', async () => {
+      const problems: any[] = [
+        {
+          url: 'https://grafana/d/{$DASH}?var-x={$X}&var-env={$ENV}&var-u={$UNKNOWN}',
+          hosts: [{ hostid: '10' }],
+        },
+      ];
+      zabbix.zabbixAPI.getHostParentTemplates = jest
+        .fn()
+        .mockResolvedValue([{ hostid: '10', parentTemplates: [{ templateid: '500' }] }]);
+      zabbix.zabbixAPI.getMacros = jest.fn().mockResolvedValue([
+        { macro: '{$DASH}', value: 'template-dash', hostid: '500' },
+        { macro: '{$X}', value: 'host-x', hostid: '10' },
+        { macro: '{$X}', value: 'template-x', hostid: '500' },
+        { macro: '{$ENV}', value: 'other-host', hostid: '11' },
+      ]);
+      zabbix.zabbixAPI.getGlobalMacros = jest.fn().mockResolvedValue([
+        { macro: '{$DASH}', value: 'global-dash' },
+        { macro: '{$ENV}', value: 'prod' },
+      ]);
+
+      const result = await zabbix.expandTriggerUrlMacros(problems);
+
+      expect(result[0].url).toBe('https://grafana/d/template-dash?var-x=host-x&var-env=prod&var-u={$UNKNOWN}');
+      expect(zabbix.zabbixAPI.getHostParentTemplates).toHaveBeenCalledWith(['10']);
+      expect(zabbix.zabbixAPI.getMacros).toHaveBeenCalledWith(['10', '500']);
+    });
+
+    it('does not call the API when no trigger URL has user macros', async () => {
+      const problems: any[] = [{ url: 'https://grafana/d/abc', hosts: [{ hostid: '10' }] }, { hosts: [] }];
+      zabbix.zabbixAPI.getHostParentTemplates = jest.fn();
+      zabbix.zabbixAPI.getMacros = jest.fn();
+      zabbix.zabbixAPI.getGlobalMacros = jest.fn();
+
+      expect(await zabbix.expandTriggerUrlMacros(problems)).toBe(problems);
+      expect(zabbix.zabbixAPI.getHostParentTemplates).not.toHaveBeenCalled();
+      expect(zabbix.zabbixAPI.getMacros).not.toHaveBeenCalled();
+      expect(zabbix.zabbixAPI.getGlobalMacros).not.toHaveBeenCalled();
+    });
+
+    it('keeps the problems when the macros cannot be fetched', async () => {
+      const problems: any[] = [{ url: 'https://grafana/d/{$DASH}', hosts: [{ hostid: '10' }] }];
+      jest.spyOn(console, 'warn').mockImplementation(() => {});
+      zabbix.zabbixAPI.getHostParentTemplates = jest.fn().mockRejectedValue(new Error('down'));
+
+      expect(await zabbix.expandTriggerUrlMacros(problems)).toBe(problems);
+    });
+  });
+
   describe('enrichProblemsWithItemHistory', () => {
     beforeEach(() => {
       zabbix = new Zabbix(ctx);

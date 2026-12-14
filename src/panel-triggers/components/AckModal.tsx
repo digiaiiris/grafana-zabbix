@@ -25,6 +25,8 @@ import {
   ButtonGroup,
 } from '@grafana/ui';
 import { FAIcon } from '../../components';
+import { PanelTexts } from '../localization';
+import { getSeverityOptions } from '../utils';
 import { GrafanaTheme } from '@grafana/data';
 
 const KEYBOARD_ENTER_KEY = 13;
@@ -47,6 +49,8 @@ interface Props extends Themeable {
   withBackdrop?: boolean;
   onSubmit: (data?: AckProblemData) => Promise<any> | any;
   onDismiss?: () => void;
+  /** Iiris: localized labels. Upstream English labels are used when not given. */
+  texts?: PanelTexts;
 }
 
 interface State {
@@ -88,10 +92,48 @@ const severityOptions = [
   { value: 5, label: 'Disaster' },
 ];
 
-const suppressUntilOptions: Array<{ value: SuppressUntilMode; label: string }> = [
-  { value: 'indefinite', label: 'Indefinitely' },
-  { value: 'duration', label: 'For duration' },
-  { value: 'date', label: 'Until date' },
+type AckModalLabels = Pick<
+  PanelTexts,
+  | 'acknowledge'
+  | 'unacknowledge'
+  | 'changeSeverity'
+  | 'suppress'
+  | 'unsuppress'
+  | 'suppressIndefinitely'
+  | 'suppressForDuration'
+  | 'suppressUntilDate'
+  | 'closeProblem'
+  | 'message'
+  | 'update'
+  | 'cancel'
+  | 'enterMessageOrAction'
+> & { title: string };
+
+const DEFAULT_LABELS: AckModalLabels = {
+  title: 'Update Problem',
+  acknowledge: 'Acknowledge',
+  unacknowledge: 'Unacknowledge',
+  changeSeverity: 'Change severity',
+  suppress: 'Suppress',
+  unsuppress: 'Unsuppress',
+  suppressIndefinitely: 'Indefinitely',
+  suppressForDuration: 'For duration',
+  suppressUntilDate: 'Until date',
+  closeProblem: 'Close problem',
+  message: 'Message',
+  update: 'Update',
+  cancel: 'Cancel',
+  enterMessageOrAction: 'Enter message text or select an action',
+};
+
+function getLabels(texts?: PanelTexts): AckModalLabels {
+  return texts ? { ...texts, title: texts.acknowledgeProblem } : DEFAULT_LABELS;
+}
+
+const getSuppressUntilOptions = (labels: AckModalLabels): Array<{ value: SuppressUntilMode; label: string }> => [
+  { value: 'indefinite', label: labels.suppressIndefinitely },
+  { value: 'duration', label: labels.suppressForDuration },
+  { value: 'date', label: labels.suppressUntilDate },
 ];
 
 export class AckModalUnthemed extends PureComponent<Props, State> {
@@ -241,7 +283,7 @@ export class AckModalUnthemed extends PureComponent<Props, State> {
 
     const actionSelected = acknowledge || unacknowledge || changeSeverity || closeProblem || suppress || unsuppress;
     if (!this.state.value && !actionSelected) {
-      return this.setError('Enter message text or select an action');
+      return this.setError(getLabels(this.props.texts).enterMessageOrAction);
     }
 
     const ackData: AckProblemData = {
@@ -301,7 +343,7 @@ export class AckModalUnthemed extends PureComponent<Props, State> {
       <div key="suppress-until" className="gf-form--grow">
         <RadioButtonGroup
           size="sm"
-          options={suppressUntilOptions}
+          options={getSuppressUntilOptions(getLabels(this.props.texts))}
           value={suppressUntilMode}
           onChange={this.onSuppressUntilModeChange}
         />
@@ -333,23 +375,29 @@ export class AckModalUnthemed extends PureComponent<Props, State> {
   }
 
   renderActions(styles: ReturnType<typeof getStyles>) {
-    const { canAck, canClose, canUnack, canSuppress, canUnsuppress } = this.props;
+    const { canAck, canClose, canUnack, canSuppress, canUnsuppress, texts } = this.props;
+    const labels = getLabels(texts);
 
     const actions = [
       canAck && (
-        <Checkbox key="ack" label="Acknowledge" value={this.state.acknowledge} onChange={this.onAcknowledgeToggle} />
+        <Checkbox
+          key="ack"
+          label={labels.acknowledge}
+          value={this.state.acknowledge}
+          onChange={this.onAcknowledgeToggle}
+        />
       ),
       canUnack && (
         <Checkbox
           key="unack"
-          label="Unacknowledge"
+          label={labels.unacknowledge}
           value={this.state.unacknowledge}
           onChange={this.onUnacknowledgeToggle}
         />
       ),
       <Checkbox
         key="change-severity"
-        label="Change severity"
+        label={labels.changeSeverity}
         description=""
         value={this.state.changeSeverity}
         onChange={this.onChangeSeverityToggle}
@@ -358,19 +406,19 @@ export class AckModalUnthemed extends PureComponent<Props, State> {
         <RadioButtonGroup
           key="severity"
           size="sm"
-          options={severityOptions}
+          options={texts ? getSeverityOptions(texts) : severityOptions}
           value={this.state.selectedSeverity}
           onChange={this.onChangeSelectedSeverity}
         />
       ),
       canSuppress && (
-        <Checkbox key="suppress" label="Suppress" value={this.state.suppress} onChange={this.onSuppressToggle} />
+        <Checkbox key="suppress" label={labels.suppress} value={this.state.suppress} onChange={this.onSuppressToggle} />
       ),
       canSuppress && this.state.suppress && this.renderSuppressUntil(styles),
       canUnsuppress && (
         <Checkbox
           key="unsuppress"
-          label="Unsuppress"
+          label={labels.unsuppress}
           value={this.state.unsuppress}
           onChange={this.onUnsuppressToggle}
         />
@@ -378,7 +426,7 @@ export class AckModalUnthemed extends PureComponent<Props, State> {
       canClose && (
         <Checkbox
           key="close"
-          label="Close problem"
+          label={labels.closeProblem}
           disabled={!canClose}
           value={this.state.closeProblem}
           onChange={this.onCloseProblemToggle}
@@ -391,8 +439,9 @@ export class AckModalUnthemed extends PureComponent<Props, State> {
   }
 
   render() {
-    const { theme } = this.props;
+    const { theme, texts } = this.props;
     const styles = getStyles(theme);
+    const labels = getLabels(texts);
 
     return (
       <Modal
@@ -403,7 +452,7 @@ export class AckModalUnthemed extends PureComponent<Props, State> {
         title={
           <div className={styles.modalHeaderTitle}>
             {this.state.loading ? <Spinner size={18} /> : <FAIcon icon="reply-all" />}
-            Update Problem
+            {labels.title}
           </div>
         }
       >
@@ -412,14 +461,13 @@ export class AckModalUnthemed extends PureComponent<Props, State> {
             className={this.state.error && styles.input}
             type="text"
             name="message"
-            placeholder="Message"
+            placeholder={labels.message}
             autoComplete="off"
             autoFocus={true}
             value={this.state.value}
             onChange={this.handleChange}
             onKeyDown={this.handleKeyPress}
           />
-          <small className={styles.inputHint}>Press Enter to submit</small>
           {this.state.error && <small className={styles.inputError}>{this.state.errorMessage}</small>}
         </div>
 
@@ -429,11 +477,11 @@ export class AckModalUnthemed extends PureComponent<Props, State> {
 
         <ButtonGroup className={styles.buttonGroup}>
           <Button variant="primary" onClick={this.submit}>
-            Update
+            {labels.update}
           </Button>
 
           <Button variant="secondary" onClick={this.dismiss}>
-            Cancel
+            {labels.cancel}
           </Button>
         </ButtonGroup>
       </Modal>
@@ -494,11 +542,6 @@ const getStyles = stylesFactory((theme: GrafanaTheme) => {
       box-shadow:
         0 0 0 2px ${theme.colors.bg1},
         0 0 0px 4px ${red};
-    `,
-    inputHint: css`
-      display: inherit;
-      float: right;
-      color: ${theme.colors.textWeak};
     `,
     inputError: css`
       float: left;
