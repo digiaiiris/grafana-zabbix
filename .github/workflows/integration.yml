@@ -2,15 +2,12 @@ name: Integration tests
 run-name: Integration tests (Zabbix versions)
 
 # Runs the Go API integration tests (pkg/zabbixapi) against a real Zabbix
-# instance, once per supported Zabbix version via a matrix. This is distinct
-# from Grafana-API "compatibility" — see grafana/plugin-actions/is-compatible —
-# so it is deliberately named "integration", not "compatibility".
+# instance, once per supported Zabbix version via a matrix.
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'iiris-**']
   pull_request:
-    branches: [main]
   workflow_dispatch:
   schedule:
     # Monthly: the devenv stacks track upstream Zabbix images.
