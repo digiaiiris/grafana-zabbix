@@ -29,12 +29,15 @@ run-backend:
 	# See .bra.toml for bra configuration details
 	bra run
 
-# Build plugin for all platforms (ready for distribution)
+# Build plugin for linux/amd64 (ready for distribution)
 dist: dist-frontend dist-backend
 dist-frontend:
 	npm run build
 
-dist-backend: dist-backend-mage dist-backend-freebsd dist-arm-freebsd-arm64
+dist-backend: dist-backend-linux
+
+# Build plugin backend for all platforms
+dist-all-backend: dist-backend-mage dist-backend-freebsd dist-arm-freebsd-arm64
 dist-backend-mage:
 	mage -v buildAll
 dist-backend-windows: extension = .exe
