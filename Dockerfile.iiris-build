@@ -26,7 +26,7 @@ RUN npm ci --no-audit --no-fund && \
 COPY --from=go-builder /build/dist/ /build/dist
 
 # Token is mounted as a BuildKit secret so it is not persisted in image layers/history
-RUN --mount=type=secret,id=grafana_token,env=GRAFANA_ACCESS_POLICY_TOKEN,required=true \
+RUN --network=host --mount=type=secret,id=grafana_token,env=GRAFANA_ACCESS_POLICY_TOKEN,required=true \
     npm run sign -- --rootUrls "$GRAFANA_ROOT_URLS"
 
 RUN cd dist && \
