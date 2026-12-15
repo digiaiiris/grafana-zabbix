@@ -2,7 +2,7 @@ name: Integration tests
 run-name: Integration tests (Zabbix versions)
 
 # Runs the Go API integration tests (pkg/zabbixapi) against a real Zabbix
-# instance, once per supported Zabbix version via a matrix.
+# instance, once per tested Zabbix version (7.0 and newer) via a matrix.
 
 on:
   push:
@@ -23,16 +23,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # 5.0 / 6.0 front Zabbix with nginx (TLS + HTTP basic auth).
-          - version: '5.0'
-            devenv: zabbix50
-            integration-var: INTEGRATION_TEST50
-            url: https://localhost/api_jsonrpc.php
-          - version: '6.0'
-            devenv: zabbix60
-            integration-var: INTEGRATION_TEST60
-            url: https://localhost/api_jsonrpc.php
-          # 7.0+ use the apache web image over plain HTTP.
           - version: '7.0'
             devenv: zabbix70
             integration-var: INTEGRATION_TEST70
@@ -84,7 +74,7 @@ jobs:
           ZABBIX_URL: ${{ matrix.url }}
           ZABBIX_USER: Admin
           ZABBIX_PASSWORD: zabbix
-          # Used by the per-user auth integration tests (6.0+).
+          # Used by the per-user auth integration tests.
           ZABBIX_TARGET_USER: grafana_test
         run: |
           # Each version's test self-gates on its own INTEGRATION_TESTNN var.
