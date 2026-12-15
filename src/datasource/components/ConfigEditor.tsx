@@ -94,44 +94,6 @@ export const ConfigEditor = (props: Props) => {
     directDBDatasources,
   ]);
 
-  const [grafanaUsers, setGrafanaUsers] = useState<Array<SelectableValue<string>>>([
-    { label: 'admin', value: 'admin' },
-  ]);
-  const [canEditExcludedUsers, setCanEditExcludedUsers] = useState(true);
-  const [userFetchWarning, setUserFetchWarning] = useState<string | null>(null);
-
-  // Fetch Grafana users on mount
-  useEffect(() => {
-    const fetchGrafanaUsers = async () => {
-      try {
-        const res = await fetch('/api/users');
-        if (res.status === 403) {
-          setUserFetchWarning(
-            'You need Grafana Admin permissions to list users. Please contact your Grafana administrator to configure per-user authentication.'
-          );
-          setCanEditExcludedUsers(false);
-          return;
-        }
-        if (!res.ok) {
-          throw new Error('Failed to fetch Grafana users');
-        }
-        const users = await res.json();
-        setGrafanaUsers(
-          users.map((u: any) => ({
-            label: u.login,
-            value: u.login,
-          }))
-        );
-        setUserFetchWarning(null);
-        setCanEditExcludedUsers(true);
-      } catch {
-        setUserFetchWarning('Failed to fetch Grafana users. Using default user "admin".');
-        setCanEditExcludedUsers(false);
-      }
-    };
-    fetchGrafanaUsers();
-  }, []);
-
   // Apply some defaults on initial render
   useEffect(() => {
     const { jsonData, secureJsonFields } = options;
@@ -606,18 +568,19 @@ export const ConfigEditor = (props: Props) => {
                 />
               </Field>
 
-              {userFetchWarning && (
-                <Alert title="Cannot list Grafana users" severity="warning">
-                  {userFetchWarning}
-                </Alert>
-              )}
-
               <Field
                 label={
                   <Label>
                     <EditorStack gap={0.5}>
                       <span>Exclude users from per-user authentication</span>
-                      <Tooltip content={<span>These users will always use the global Zabbix credentials</span>}>
+                      <Tooltip
+                        content={
+                          <span>
+                            Enter usernames or email addresses matching the selected identity field. These users will
+                            always use the global Zabbix credentials.
+                          </span>
+                        }
+                      >
                         <Icon name="info-circle" size="sm" />
                       </Tooltip>
                     </EditorStack>
@@ -626,25 +589,21 @@ export const ConfigEditor = (props: Props) => {
               >
                 <MultiSelect
                   width={40}
-                  options={grafanaUsers}
+                  options={[]}
                   allowCustomValue
+                  placeholder="Enter usernames or email addresses"
                   value={(options.jsonData.perUserAuthExcludeUsers ?? ['admin']).map(
                     (u) => ({ label: u, value: u }) as SelectableValue<string>
                   )}
-                  onChange={
-                    canEditExcludedUsers
-                      ? (selected) => {
-                          onOptionsChange({
-                            ...options,
-                            jsonData: {
-                              ...options.jsonData,
-                              perUserAuthExcludeUsers: selected.map((s) => s.value),
-                            },
-                          });
-                        }
-                      : undefined
-                  }
-                  disabled={!canEditExcludedUsers}
+                  onChange={(selected) => {
+                    onOptionsChange({
+                      ...options,
+                      jsonData: {
+                        ...options.jsonData,
+                        perUserAuthExcludeUsers: selected.map((s) => s.value),
+                      },
+                    });
+                  }}
                 />
               </Field>
             </>

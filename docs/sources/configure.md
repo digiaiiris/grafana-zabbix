@@ -94,15 +94,11 @@ Use a Zabbix API token to authenticate. API tokens are available in Zabbix 5.4 a
 
 Per-user authentication maps each Grafana user to a Zabbix user so that queries respect the role-based access control (RBAC) already configured in Zabbix. When enabled, the plugin authenticates to the Zabbix API as the matching Zabbix user instead of using the shared credentials configured in the **Auth type** section. Find these settings under **Additional settings** > **Other**.
 
-{{< admonition type="note" >}}
-You need Grafana Admin permissions to configure per-user authentication, because the plugin must list Grafana users to build the exclusion list. If you can't list users, contact your Grafana administrator.
-{{< /admonition >}}
-
 | Setting | Description |
 |---------|-------------|
 | **Enable per-user authentication** | Toggle to map Grafana users to Zabbix users. When enabled, the plugin authenticates each request as the matching Zabbix user. |
 | **User identity field** | The Grafana user field used to match a Zabbix user. Values: **Username** (default) or **Email**. |
-| **Exclude users from per-user authentication** | A list of Grafana users that always use the global Zabbix credentials configured under **Auth type** instead of their own Zabbix identity. Defaults to `admin`. |
+| **Exclude users from per-user authentication** | Enter Grafana usernames or email addresses matching the selected identity field. These users always use the global Zabbix credentials configured under **Auth type** instead of their own Zabbix identity. Defaults to `admin`. |
 
 ## Configure trends
 

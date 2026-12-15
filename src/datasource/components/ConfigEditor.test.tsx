@@ -112,42 +112,48 @@ describe('ConfigEditor', () => {
 
   describe('per-user authentication', () => {
     const originalFetch = window.fetch;
+    beforeEach(() => {
+      window.fetch = jest.fn();
+    });
     afterEach(() => {
       window.fetch = originalFetch;
     });
 
     it('hides the per-user auth fields when the feature is disabled', () => {
-      window.fetch = jest.fn().mockResolvedValue({ ok: true, status: 200, json: async () => [] } as Response);
       render(<ConfigEditor options={getDefaultOptions()} onOptionsChange={jest.fn()} />);
 
       expect(screen.queryByText('User identity field')).not.toBeInTheDocument();
       expect(screen.queryByText('Exclude users from per-user authentication')).not.toBeInTheDocument();
+      expect(window.fetch).not.toHaveBeenCalled();
     });
 
-    it('shows the identity field and exclude-users list when enabled', async () => {
-      window.fetch = jest.fn().mockResolvedValue({
-        ok: true,
-        status: 200,
-        json: async () => [{ login: 'admin' }, { login: 'alice' }],
-      } as Response);
+    it('allows excluded identities to be entered and removed without listing users', async () => {
       const options = getDefaultOptions();
-      options.jsonData = { ...options.jsonData, perUserAuth: true };
+      options.jsonData = { ...options.jsonData, perUserAuth: true, perUserAuthExcludeUsers: ['admin'] };
+      const onOptionsChange = jest.fn();
+      const user = userEvent.setup();
+      const { rerender } = render(<ConfigEditor options={options} onOptionsChange={onOptionsChange} />);
 
-      render(<ConfigEditor options={options} onOptionsChange={jest.fn()} />);
-
-      expect(await screen.findByText('User identity field')).toBeInTheDocument();
+      expect(screen.getByText('User identity field')).toBeInTheDocument();
       expect(screen.getByText('Exclude users from per-user authentication')).toBeInTheDocument();
-    });
+      expect(screen.getByText('admin')).toBeInTheDocument();
+      const input = screen.getByTestId('data-testid MultiSelect container-input');
+      await user.type(input, 'alice@example.com{enter}');
+      expect(onOptionsChange).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          jsonData: expect.objectContaining({ perUserAuthExcludeUsers: ['admin', 'alice@example.com'] }),
+        })
+      );
 
-    it('shows a warning when the user lacks permission to list Grafana users', async () => {
-      window.fetch = jest.fn().mockResolvedValue({ ok: false, status: 403, json: async () => ({}) } as Response);
-      const options = getDefaultOptions();
-      options.jsonData = { ...options.jsonData, perUserAuth: true };
-
-      render(<ConfigEditor options={options} onOptionsChange={jest.fn()} />);
-
-      expect(await screen.findByText('Cannot list Grafana users')).toBeInTheDocument();
-      expect(screen.getByText(/Grafana Admin permissions/)).toBeInTheDocument();
+      const updatedOptions = onOptionsChange.mock.lastCall![0];
+      rerender(<ConfigEditor options={updatedOptions} onOptionsChange={onOptionsChange} />);
+      expect(screen.getByText('alice@example.com')).toBeInTheDocument();
+      await user.click(input);
+      await user.keyboard('{Backspace}');
+      expect(onOptionsChange).toHaveBeenLastCalledWith(
+        expect.objectContaining({ jsonData: expect.objectContaining({ perUserAuthExcludeUsers: ['admin'] }) })
+      );
+      expect(window.fetch).not.toHaveBeenCalled();
     });
   });
 
